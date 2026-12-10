@@ -12,6 +12,9 @@ bpf:
 l2announcements:
   enabled: true
 
+socketLB:
+  hostNamespaceOnly: true
+
 externalIPs:
   enabled: true
 

@@ -22,6 +22,7 @@ eBPF networking for the cluster: CNI, full kube-proxy replacement and LoadBalanc
 - `bpf.masquerade`, `ipam.mode: kubernetes`.
 - Talos specifics: cgroup v2 already mounted at `/sys/fs/cgroup`, and an explicit list of agent capabilities (Talos forbids `SYS_MODULE`).
 - `l2announcements` + `externalIPs`: Services of type `LoadBalancer` get an IP from the pool and the owning node answers ARP for it. Traefik is `10.10.5.192`.
+- `socketLB.hostNamespaceOnly`: socket-level service translation only for host processes; pods get per-packet LB instead. Required by pods that forward traffic they did not originate, like the Tailscale subnet router: with full socket-LB coverage their forwarded packets to a LoadBalancer IP leave untranslated, and fail when the subnet router runs on the node holding that IP's L2 lease.
 - Metrics endpoints for agent and operator, plus a small set of Hubble flow metrics (dns, drop, tcp, flow, port-distribution, icmp). The monitors live in `core` so this layer does not depend on Prometheus.
 
 ## Bootstrap
