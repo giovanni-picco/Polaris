@@ -111,6 +111,9 @@ spec:
             - name: wireguard-hooks
               mountPath: /config/wireguard/wg0-post.sh
               subPath: wg0-post.sh
+            # Pod-lifetime scratch for the hooks (kubelet's resolv.conf backup).
+            - name: pod-state
+              mountPath: /pod-state
             - name: media-torrents
               mountPath: /data/torrents
 
@@ -155,6 +158,10 @@ spec:
         - name: wireguard-hooks
           configMap:
             name: qbittorrent-wireguard-hooks
+        - name: pod-state
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
         - name: media-torrents
           persistentVolumeClaim:
             claimName: media-torrents

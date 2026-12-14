@@ -15,6 +15,18 @@ for pref in $(ip -4 rule show | awk -F: '/ipproto udp/ {print $1}'); do
   [[ -n "${table}" ]] && ip -4 route flush table "${table}" 2>/dev/null || true
 done
 
+# /etc/resolv.conf is kubelet's per-pod file, so it also survives a container
+# restart: hotio points it at a resolver reachable only through the tunnel,
+# and the next start can't resolve PIA's hosts (curl exit 6, crash loop).
+# Keep kubelet's original in the pod-state emptyDir (same lifetime as the
+# pod) and restore it on every start.
+resolv_backup="${POD_STATE_DIR:-/pod-state}/resolv.conf"
+if [[ -s "${resolv_backup}" ]]; then
+  cat "${resolv_backup}" > /etc/resolv.conf
+else
+  cp /etc/resolv.conf "${resolv_backup}"
+fi
+
 # hotio caches PIA's server list for a day and always takes the first
 # WireGuard server of the region: if that server breaks, every restart picks
 # it again. Fetch a fresh list (PIA reorders it by load) on each start.
