@@ -73,12 +73,13 @@ spec:
           resources:
             requests:
               cpu: "200m"
-              memory: "512Mi"
+              memory: "1Gi"
             limits:
               cpu: "1"
-              memory: "2Gi"
+              memory: "4Gi"
       volumes:
-        # Equivalent of shm_size: 1gb
+        # Equivalent of shm_size: 1gb. Memory-backed: it counts against the
+        # container memory limit, together with the browser.
         - name: dshm
           emptyDir:
             medium: Memory
