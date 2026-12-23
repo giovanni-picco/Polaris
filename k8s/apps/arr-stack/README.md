@@ -13,7 +13,7 @@ Media automation: finds, downloads and renames movies and series, which [Jellyfi
 flowchart LR
     seerr([Seerr]) --> sonarr & radarr
     prowlarr[Prowlarr] -->|indexers| sonarr[Sonarr] & radarr[Radarr]
-    prowlarr --> flare[FlareSolverr]
+    prowlarr -->|Cloudflare| byparr
     prowlarr -->|Torznab| mircrew[mircrewrr]
     mircrew -->|Cloudflare| byparr[Byparr]
     sonarr & radarr -->|downloads| qbit[qBittorrent<br/><sub>+ gluetun VPN</sub>]
@@ -29,9 +29,8 @@ flowchart LR
 | Radarr | `radarr.${CLUSTER_DOMAIN}` | forward-auth | `radarr-config` (911) | 04:20 |
 | Prowlarr | `prowlarr.${CLUSTER_DOMAIN}` | forward-auth | `prowlarr-config` (911) | 04:10 |
 | qBittorrent | `qbittorrent.${CLUSTER_DOMAIN}` | forward-auth | `qbittorrent-config` (1000) | 04:15 |
-| FlareSolverr | internal only | — | — | — |
 | mircrewrr | `mircrewrr.${CLUSTER_DOMAIN}` (admin panel) | forward-auth + app login | `mircrewrr-data` (1000) | 04:30 |
-| Byparr | internal only | — | — | — |
+| Byparr | internal only (`byparr:8191`) | — | — | — |
 
 Forward-auth uses the `authentik` Middleware in `media/`, pointing to the `ak-outpost-traefik` outpost. The UID column is the user the VolSync mover runs as: it must match the owner of the files (linuxserver.io images write as `911`).
 
@@ -65,6 +64,7 @@ The WebUI has authentication disabled for every subnet (`AuthSubnetWhitelist=0.0
 - **Secrets** (`mircrewrr-secrets`, from Bitwarden): forum `username`/`password` and the Torznab `apikey`.
 - **Prowlarr**: Indexers → Add → *Generic Torznab*, URL `http://mircrewrr.arr-stack.svc.cluster.local:9696/mircrew`, API Path `/api`, API Key = `apikey`, categories `2000,5000,5070,3000,7000`. No FlareSolverr tag needed.
 - The mircrewrr image does not declare a user: the pod runs it as `1000:1000`. The image has only `latest` and commit tags, so it is pinned by digest and Renovate updates the digest.
+- Byparr also replaces FlareSolverr for Prowlarr: Settings → Indexers → FlareSolverr proxy, Host `http://byparr.arr-stack.svc.cluster.local:8191/`.
 - Byparr probes are TCP-only: `/health` opens a browser and takes ~20 s.
 
 ## Maintenance
