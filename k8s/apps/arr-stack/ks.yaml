@@ -161,3 +161,43 @@ spec:
     substituteFrom:
       - kind: ConfigMap
         name: cluster-config
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-arr-stack-byparr
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: ./k8s/apps/arr-stack/byparr
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-arr-stack-mircrewrr
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: ./k8s/apps/arr-stack/mircrewrr
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: infra-volsync-app
+    - name: apps-arr-stack-byparr
+  postBuild:
+    substitute:
+      APP: mircrewrr
+      VOLSYNC_CLAIM: mircrewrr-data
+      VOLSYNC_CAPACITY: 1Gi
+      VOLSYNC_SCHEDULE: "30 4 * * *"
+      VOLSYNC_UID: "1000"
+      VOLSYNC_GID: "1000"
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-config

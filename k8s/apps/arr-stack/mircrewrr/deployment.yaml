@@ -1,0 +1,109 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mircrewrr
+  namespace: arr-stack
+  labels:
+    app: mircrewrr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mircrewrr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: mircrewrr
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role/worker
+                    operator: In
+                    values: ["true"]
+      # The image has no USER (would run as root); it only writes to DATA_DIR,
+      # so run it unprivileged. Must match VOLSYNC_UID/GID in ks.yaml.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: mircrewrr
+          image: ghcr.io/easly1989/mircrewrr:latest@sha256:88e74fcad98f9fcef24cb10422788bd63a6d2ec351b3a56ef3c5794227f6bd5a
+          env:
+            - name: TZ
+              value: "Europe/Rome"
+            - name: MIRCREW_URL
+              value: "https://mircrew-releases.org"
+            - name: FLARESOLVERR_URL
+              value: "http://byparr.arr-stack.svc.cluster.local:8191"
+            - name: FLARESOLVERR_TIMEOUT
+              value: "60000"
+            - name: ENABLED_SITES
+              value: "mircrew"
+            - name: LOG_LEVEL
+              value: "INFO"
+            - name: MIRCREW_PUBLISH
+              value: "0"
+            - name: DATA_DIR
+              value: "/app/data"
+            - name: MIRCREW_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: mircrewrr-secrets
+                  key: username
+            - name: MIRCREW_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mircrewrr-secrets
+                  key: password
+            - name: MIRCREW_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mircrewrr-secrets
+                  key: apikey
+          ports:
+            - containerPort: &port 9696
+              name: http
+          volumeMounts:
+            - name: mircrewrr-data
+              mountPath: /app/data
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "96Mi"
+            limits:
+              cpu: "300m"
+              memory: "384Mi"
+          startupProbe:
+            httpGet:
+              path: /health
+              port: *port
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: *port
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: *port
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: mircrewrr-data
+          persistentVolumeClaim:
+            claimName: mircrewrr-data

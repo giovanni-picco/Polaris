@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: byparr
+  namespace: arr-stack
+  labels:
+    app: byparr
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: byparr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: byparr
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node-role/worker
+                    operator: In
+                    values: ["true"]
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      containers:
+        - name: byparr
+          image: ghcr.io/thephaseless/byparr:2.0.1
+          env:
+            - name: TZ
+              value: "Europe/Rome"
+            - name: BROWSER_TIMEZONE
+              value: "Europe/Rome"
+            - name: BROWSER_LOCALE
+              value: "it-IT"
+            - name: LOG_LEVEL
+              value: "info"
+          ports:
+            - containerPort: &port 8191
+              name: http
+          # The port opens only after the GeoIP download at startup (up to ~1 min).
+          # /health launches a browser (~20 s): keep probes on TCP to avoid load.
+          startupProbe:
+            tcpSocket:
+              port: *port
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          readinessProbe:
+            tcpSocket:
+              port: *port
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: *port
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+      volumes:
+        # Equivalent of shm_size: 1gb
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+        # Equivalent of tmpfs /tmp (do NOT mount over /cache: it holds the browser)
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
