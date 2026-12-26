@@ -27,7 +27,7 @@ spec:
                     values: ["true"]
       containers:
         - name: gotenberg
-          image: docker.io/gotenberg/gotenberg:9.16
+          image: docker.io/gotenberg/gotenberg:9.17
           command:
             - "gotenberg"
             - "--chromium-disable-javascript=true"
