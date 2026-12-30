@@ -5,6 +5,7 @@ resources:
   - ./arr-stack
   - ./seerr
   - ./jellyfin
+  - ./silo
   - ./metube
   - ./excalidraw
   - ./openspeedtest

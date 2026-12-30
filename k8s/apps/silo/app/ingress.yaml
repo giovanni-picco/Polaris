@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: silo
+  namespace: silo
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: &domain silo.${CLUSTER_DOMAIN}
+    cert-manager.io/cluster-issuer: letsencrypt
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - *domain
+      secretName: silo-tls
+  rules:
+    - host: *domain
+      http:
+        paths:
+          - backend:
+              service:
+                name: silo
+                port:
+                  number: 8080
+            path: /
+            pathType: Prefix

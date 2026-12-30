@@ -1,0 +1,45 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-silo-database
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: ./k8s/apps/silo/database
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: core-cnpg-barman
+  postBuild:
+    substitute:
+      CNPG_CLUSTER: silo-pg
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-config
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps-silo-app
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: ./k8s/apps/silo/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: infra-volsync-app
+    - name: apps-silo-database
+  postBuild:
+    substitute:
+      APP: silo
+      VOLSYNC_CLAIM: silo-config
+      VOLSYNC_CAPACITY: 10Gi
+      VOLSYNC_SCHEDULE: "45 4 * * *"
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-config
