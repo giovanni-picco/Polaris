@@ -28,10 +28,9 @@ flowchart LR
 
 | Method | Apps |
 | --- | --- |
-| **OIDC** | Grafana, Paperless, Karakeep, Home Assistant ([hass-oidc-auth](https://github.com/christiaangoossens/hass-oidc-auth)) |
+| **OIDC** | Grafana, Paperless, Karakeep, Silo, Home Assistant ([hass-oidc-auth](https://github.com/christiaangoossens/hass-oidc-auth)) |
 | **Forward-auth** (Traefik middleware → outpost `ak-outpost-traefik`) | Sonarr, Radarr, Prowlarr, qBittorrent, Longhorn |
 | **LDAP** (outpost `ak-outpost-ldap`) | available for apps speaking LDAP only |
-| **Own login** | Jellyfin, Seerr |
 
 Providers, applications and outposts are configured in the authentik UI (stored in the database, not in Git). The two outposts are deployed and managed by authentik itself through its Kubernetes integration; they also create their own ServiceMonitors.
 

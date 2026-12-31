@@ -1,17 +1,16 @@
 # arr-stack
 
-Media automation: finds, downloads and renames movies and series, which [Jellyfin](../jellyfin/README.md) then serves. Requests come from [Seerr](../seerr/README.md).
+Media automation: finds, downloads and renames movies and series, which [Silo](../silo/README.md) then serves.
 
 | | |
 | --- | --- |
 | **Namespace** | `arr-stack` |
 | **Media** | NFS from the NAS (`${NAS_DOMAIN}:/volume1/media`) |
 | **Config volumes** | one per app, backed up with the [`volsync` component](../../components/README.md#volsync) |
-| **Network** | default-deny ingress; Traefik, Prometheus, Seerr and Silo (to Sonarr/Radarr) are allowed in |
+| **Network** | default-deny ingress; Traefik, Prometheus and Silo (to Sonarr/Radarr) are allowed in |
 
 ```mermaid
 flowchart LR
-    seerr([Seerr]) --> sonarr & radarr
     silo([Silo]) -->|autoscan| sonarr & radarr
     prowlarr[Prowlarr] -->|indexers| sonarr[Sonarr] & radarr[Radarr]
     prowlarr -->|Cloudflare| byparr

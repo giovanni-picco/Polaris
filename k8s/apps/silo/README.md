@@ -1,6 +1,6 @@
 # Silo
 
-Media server (films and series; audiobooks, ebooks and manga in beta) reading the same library as [Jellyfin](../jellyfin/README.md). Pre-1.0: configuration and migrations may still change.
+Media server (films and series; audiobooks, ebooks and manga in beta) reading the media library filled by the [arr-stack](../arr-stack/README.md). Pre-1.0: configuration and migrations may still change.
 
 | | |
 | --- | --- |

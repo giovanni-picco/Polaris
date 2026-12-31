@@ -3,8 +3,6 @@ kind: Kustomization
 resources:
   - ./bentopdf
   - ./arr-stack
-  - ./seerr
-  - ./jellyfin
   - ./silo
   - ./metube
   - ./excalidraw

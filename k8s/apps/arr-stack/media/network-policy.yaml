@@ -21,9 +21,6 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: seerr
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: silo
       ports:
         - protocol: TCP

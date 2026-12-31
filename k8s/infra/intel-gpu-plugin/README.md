@@ -1,6 +1,6 @@
 # Intel GPU Plugin
 
-Exposes the Intel iGPU of the nodes as the `gpu.intel.com/i915` resource, used by [Jellyfin](../../apps/jellyfin/README.md) for hardware transcoding (Quick Sync).
+Exposes the Intel iGPU of the nodes as the `gpu.intel.com/i915` resource, used by [Silo](../../apps/silo/README.md) for hardware transcoding (Quick Sync).
 
 | | |
 | --- | --- |
