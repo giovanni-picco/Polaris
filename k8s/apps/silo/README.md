@@ -7,12 +7,13 @@ Media server (films and series; audiobooks, ebooks and manga in beta) reading th
 | **Namespace** | `silo` |
 | **Image** | `ghcr.io/silo-server/silo-server`, run without root (`command: silo`, UID 1000) |
 | **URL** | `https://silo.${CLUSTER_DOMAIN}` |
-| **Auth** | Owner account (local) + OIDC with authentik (`silo.auth.oidc` plugin) |
+| **Auth** | SSO only, OIDC with authentik (`silo.auth.oidc` plugin). Passwords off; the Owner stays as break-glass |
+| **Email** | SMTP through Brevo (`smtp-relay.brevo.com:587`, STARTTLS), from `no_reply@${CLUSTER_DOMAIN}`, same as authentik |
 | **Database** | CloudNativePG `silo-pg` (PostgreSQL 18 + pgvector), backed up with [`cnpg-backup`](../../components/README.md#cnpg-backup) |
 | **Config** | `silo-config` (10 Gi, plugins, artwork), backed up with [`volsync`](../../components/README.md#volsync) daily at 04:45 |
 | **Media** | NFS `${NAS_DOMAIN}:/volume1/media/media`, mounted read-only at `/mnt/media` |
 | **GPU** | `gpu.intel.com/i915: 1` from the [Intel GPU plugin](../../infra/intel-gpu-plugin/README.md) |
-| **Secrets** | `silo-secret` (`SECRET_KEY`) and `silo-config` (deployment document with the OIDC client) from Bitwarden |
+| **Secrets** | `silo-secret` (`SECRET_KEY`), `silo-config` (deployment document with the OIDC client) and `smtp-cred` (Brevo SMTP, the same Bitwarden items as authentik) from Bitwarden |
 
 ## Structure
 
@@ -34,4 +35,21 @@ The OIDC plugin is installed and configured at startup from the deployment docum
 2. Store client ID and secret in Bitwarden and reference them in `app/external-secrets.yaml`.
 3. On first start, complete onboarding at `https://silo.${CLUSTER_DOMAIN}` to create the **Owner**: SSO only becomes available once the Owner exists.
 
-Members of `admins` become Silo admins; any other authentik user allowed by the application gets an account on first sign-in. If SSO breaks, `/login?local=1` shows the password form.
+4. Sign in once through authentik and check that it works (use a private window).
+5. Admin > Sign-in & Security > Sign-in > **Silo passwords**: turn off **Allow password sign-in**. The web sign-in page then goes straight to authentik, because it is the only option left.
+
+Step 5 cannot be done from the deployment document or an env variable: Silo only offers it in the admin UI. The setting lives in the database, so it survives restarts and is covered by the `cnpg-backup` backup.
+
+Members of `admins` become Silo admins; any other authentik user allowed by the application gets an account on first sign-in.
+
+**Break-glass:** the Owner keeps its password even with password sign-in off. If SSO breaks, `https://silo.${CLUSTER_DOMAIN}/login?local=1` shows the password form. If no admin can sign in at all:
+
+```sh
+kubectl -n silo exec deploy/silo -- silo auth local-login enable
+```
+
+Add `-user <name>` for one account. Add `-temporary-password` for an account created through SSO: the command prints a temporary password once.
+
+## Email
+
+Outgoing mail (invitations, notifications) uses the `SILO_SMTP_*` variables in `app/deployment.yaml`, with the same Brevo relay and sender as authentik. Username and password come from `smtp-cred`.
