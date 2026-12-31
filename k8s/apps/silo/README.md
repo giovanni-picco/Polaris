@@ -13,6 +13,7 @@ Media server (films and series; audiobooks, ebooks and manga in beta) reading th
 | **Config** | `silo-config` (10 Gi, plugins, artwork), backed up with [`volsync`](../../components/README.md#volsync) daily at 04:45 |
 | **Media** | NFS `${NAS_DOMAIN}:/volume1/media/media`, mounted read-only at `/mnt/media` |
 | **GPU** | `gpu.intel.com/i915: 1` from the [Intel GPU plugin](../../infra/intel-gpu-plugin/README.md) |
+| **Plugins** | `silo.auth.oidc` (SSO), `silo.autoscan.arr` (Sonarr/Radarr autoscan), installed from the deployment document |
 | **Secrets** | `silo-secret` (`SECRET_KEY`), `silo-config` (deployment document with the OIDC client) and `smtp-cred` (Brevo SMTP, the same Bitwarden items as authentik) from Bitwarden |
 
 ## Structure
@@ -53,3 +54,18 @@ Add `-user <name>` for one account. Add `-temporary-password` for an account cre
 ## Email
 
 Outgoing mail (invitations, notifications) uses the `SILO_SMTP_*` variables in `app/deployment.yaml`, with the same Brevo relay and sender as authentik. Username and password come from `smtp-cred`.
+
+## Autoscan (Sonarr/Radarr)
+
+The `silo.autoscan.arr` plugin is installed from the deployment document. It reads Sonarr and Radarr import and rename history and makes Silo rescan only what changed. The `arr-stack` NetworkPolicy lets the `silo` namespace reach Sonarr (8989) and Radarr (7878).
+
+The connections cannot be declared in the deployment document: the plugin has no config fields, and Silo keeps the URL and API key in its database. Set them once in the admin UI:
+
+1. Admin > Autoscan > Settings > **Connections** > **Add connection**, once per service:
+   - Sonarr: `http://sonarr.arr-stack.svc.cluster.local:8989`
+   - Radarr: `http://radarr.arr-stack.svc.cluster.local:7878`
+   - API key: the Bitwarden item behind `sonarr-secrets` / `radarr-secrets` in `arr-stack`.
+2. **Test connection**, then save.
+3. Admin > Autoscan > **Sources**: add a source for each connection, with a path rewrite from `/data/media` (the NAS as Sonarr/Radarr see it) to `/mnt/media` (as Silo sees it).
+
+If an API key is rotated in Bitwarden, update it here too.
