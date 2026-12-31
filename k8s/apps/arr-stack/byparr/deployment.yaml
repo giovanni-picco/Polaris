@@ -32,7 +32,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: byparr
-          image: ghcr.io/thephaseless/byparr:2.1.0
+          image: ghcr.io/thephaseless/byparr:3.1.1
           env:
             - name: TZ
               value: "Europe/Rome"
